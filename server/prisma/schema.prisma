@@ -1,0 +1,147 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Admin {
+  id           Int      @id @default(autoincrement())
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         String   @default("admin")
+  createdAt    DateTime @default(now())
+}
+
+model Admission {
+  id          Int      @id @default(autoincrement())
+  studentName String
+  grade       String
+  parentName  String
+  phone       String
+  note        String   @default("")
+  status      String   @default("new") // new | contacted | accepted | rejected
+  handledBy   String   @default("")
+  createdAt   DateTime @default(now())
+}
+
+model Inquiry {
+  id        Int      @id @default(autoincrement())
+  name      String
+  phone     String
+  subject   String
+  message   String
+  status    String   @default("new") // new | replied | closed
+  handledBy String   @default("")
+  createdAt DateTime @default(now())
+}
+
+model News {
+  id          Int      @id @default(autoincrement())
+  cat         String
+  iconKey     String   @default("trophy")
+  featured    Boolean  @default(false)
+  title       String
+  desc        String
+  contentJson String
+  imageUrl    String   @default("")
+  dateLabel   String
+  views       Int      @default(0)
+  readTime    String   @default("2 daqiqa")
+  createdAt   DateTime @default(now())
+}
+
+model Teacher {
+  id               Int           @id @default(autoincrement())
+  initials         String
+  photo            String        @default("")
+  name             String
+  department       String
+  subjectSlugsJson String
+  role             String
+  quote            String
+  awardsJson       String
+  exp              String
+  category         String
+  bio              String
+  certificates     Certificate[]
+}
+
+model Certificate {
+  id        Int     @id @default(autoincrement())
+  teacherId Int
+  title     String
+  issuer    String
+  year      String
+  image     String  @default("")
+  teacher   Teacher @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+}
+
+model Leader {
+  id                   Int    @id @default(autoincrement())
+  slug                 String @unique
+  initials             String
+  photo                String @default("")
+  name                 String
+  position             String
+  reception            String
+  experience           String
+  education            String
+  phone                String
+  email                String
+  quote                String
+  bio                  String
+  responsibilitiesJson String
+}
+
+model Facility {
+  id           Int             @id @default(autoincrement())
+  slug         String          @unique
+  iconKey      String          @default("monitor")
+  title        String
+  count        String
+  desc         String
+  location     String
+  capacity     String
+  hours        String
+  details      String
+  featuresJson String
+  photos       FacilityPhoto[]
+}
+
+model FacilityPhoto {
+  id         Int      @id @default(autoincrement())
+  facilityId Int
+  url        String   @default("")
+  caption    String
+  sortOrder  Int      @default(0)
+  facility   Facility @relation(fields: [facilityId], references: [id], onDelete: Cascade)
+}
+
+model GalleryItem {
+  id       Int    @id @default(autoincrement())
+  cat      String
+  iconKey  String @default("trophy")
+  title    String
+  date     String
+  desc     String
+  bg       String
+  imageUrl String @default("")
+}
+
+model DocumentItem {
+  id           Int    @id @default(autoincrement())
+  code         String @unique
+  title        String
+  meta         String
+  approvedDate String
+  approvedBy   String
+  summary      String
+  clausesJson  String
+  fileUrl      String @default("")
+  actionTo     String @default("")
+  actionLabel  String @default("")
+}

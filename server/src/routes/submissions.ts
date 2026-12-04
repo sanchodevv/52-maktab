@@ -1,18 +1,37 @@
-import { Router } from 'express';
-import rateLimit from 'express-rate-limit';
+import { Router, type Request, type Response, type NextFunction } from 'express';
 import { z } from 'zod';
 import { prisma } from '../db.js';
 import { notifyAdmission, notifyInquiry } from '../bot/telegram.js';
 
 export const submissionsRouter = Router();
 
-const formLimiter = rateLimit({
-  windowMs: 60 * 1000,
-  limit: 8,
-  standardHeaders: true,
-  legacyHeaders: false,
-  message: { error: "Juda ko'p so'rov yuborildi. Iltimos, 1 daqiqadan keyin qayta urinib ko'ring." },
-});
+const ipHits = new Map<string, { count: number; resetAt: number }>();
+
+function formLimiter(req: Request, res: Response, next: NextFunction) {
+  const forwarded = req.headers['x-forwarded-for'];
+  const rawIp = Array.isArray(forwarded) ? forwarded[0] : forwarded?.split(',')[0];
+  const key = (rawIp || req.ip || 'unknown').trim();
+  const now = Date.now();
+  const windowMs = 60 * 1000;
+  const maxRequests = 8;
+
+  const entry = ipHits.get(key);
+  if (!entry || now > entry.resetAt) {
+    ipHits.set(key, { count: 1, resetAt: now + windowMs });
+    next();
+    return;
+  }
+
+  if (entry.count >= maxRequests) {
+    res.status(429).json({
+      error: "Juda ko'p so'rov yuborildi. Iltimos, 1 daqiqadan keyin qayta urinib ko'ring.",
+    });
+    return;
+  }
+
+  entry.count += 1;
+  next();
+}
 
 const admissionSchema = z.object({
   studentName: z.string().trim().min(2, "O'quvchi ismini to'liq kiriting"),

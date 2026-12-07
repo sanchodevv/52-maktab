@@ -17,5 +17,7 @@ export const env = {
     .filter(Boolean),
   adminEmail: process.env.ADMIN_EMAIL || 'admin@maktab52.uz',
   adminPassword: process.env.ADMIN_PASSWORD || 'Admin52!ChangeMe',
-  uploadsDir: path.resolve(__dirname, '../../uploads'),
+  uploadsDir: process.env.UPLOADS_DIR
+    ? path.resolve(process.env.UPLOADS_DIR)
+    : path.resolve(__dirname, '../../uploads'),
 };

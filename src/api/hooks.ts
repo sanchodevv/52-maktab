@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { apiFetch } from './client';
+import { apiFetch, resolveMediaUrl } from './client';
 import { resolveIcon } from '../utils/iconMap';
 import { news as fallbackNews, type NewsItem } from '../data/news';
 import { teachers as fallbackTeachers, type TeacherItem } from '../data/teachers';
@@ -23,6 +23,7 @@ interface ApiNews extends Omit<NewsItem, 'icon' | 'views'> {
 function mapNews(n: ApiNews): NewsItem & { imageUrl?: string } {
   return {
     ...n,
+    imageUrl: resolveMediaUrl(n.imageUrl),
     icon: resolveIcon(n.iconKey, Trophy),
     views: String(n.views),
   };
@@ -72,7 +73,15 @@ export function useTeachersList() {
     let active = true;
     apiFetch<TeacherItem[]>('/api/teachers')
       .then(data => {
-        if (active && Array.isArray(data) && data.length > 0) setItems(data);
+        if (active && Array.isArray(data) && data.length > 0) {
+          setItems(
+            data.map(t => ({
+              ...t,
+              photo: resolveMediaUrl(t.photo),
+              certificates: t.certificates.map(c => ({ ...c, image: resolveMediaUrl(c.image) })),
+            }))
+          );
+        }
       })
       .catch(() => {});
     return () => { active = false; };
@@ -89,7 +98,13 @@ export function useTeacherItem(id?: string) {
     let active = true;
     apiFetch<TeacherItem>(`/api/teachers/${id}`)
       .then(data => {
-        if (active) setItem(data);
+        if (active) {
+          setItem({
+            ...data,
+            photo: resolveMediaUrl(data.photo),
+            certificates: data.certificates.map(c => ({ ...c, image: resolveMediaUrl(c.image) })),
+          });
+        }
       })
       .catch(() => {});
     return () => { active = false; };
@@ -120,11 +135,14 @@ export function useSchoolData() {
     apiFetch<ApiSchoolResponse>('/api/school')
       .then(data => {
         if (!active) return;
-        if (data.leadership?.length) setLeadership(data.leadership);
+        if (data.leadership?.length) {
+          setLeadership(data.leadership.map(l => ({ ...l, photo: resolveMediaUrl(l.photo) })));
+        }
         if (data.facilities?.length) {
           setFacilities(
             data.facilities.map(f => ({
               ...f,
+              photos: f.photos.map(p => ({ ...p, url: resolveMediaUrl(p.url) })),
               icon: resolveIcon(f.iconKey, Monitor),
             }))
           );
@@ -133,6 +151,7 @@ export function useSchoolData() {
           setDocuments(
             data.documents.map(d => ({
               ...d,
+              fileUrl: resolveMediaUrl(d.fileUrl),
               icon: FileText,
             }))
           );
@@ -160,6 +179,7 @@ export function useGalleryList() {
           setItems(
             data.map(g => ({
               ...g,
+              imageUrl: resolveMediaUrl(g.imageUrl),
               icon: resolveIcon(g.iconKey, Sparkles),
             }))
           );

@@ -1,6 +1,13 @@
 const TOKEN_KEY = 'maktab52_admin_token';
 
-export const API_BASE = import.meta.env.VITE_API_URL || '';
+export const API_BASE = (import.meta.env.VITE_API_URL || '').replace(/\/+$/, '');
+
+export function resolveMediaUrl(url?: string): string {
+  if (!url) return '';
+  if (/^https?:\/\//i.test(url) || url.startsWith('data:')) return url;
+  if (API_BASE && url.startsWith('/uploads/')) return `${API_BASE}${url}`;
+  return url;
+}
 
 export function getAuthToken(): string | null {
   try {

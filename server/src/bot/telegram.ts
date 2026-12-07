@@ -188,8 +188,13 @@ export function startTelegramBot() {
     console.error('[Telegram] Bot xatosi:', err.message);
   });
 
-  bot.start();
-  console.log('[Telegram] Bot ishga tushdi.');
+  bot
+    .start({
+      onStart: () => console.log('[Telegram] Bot ishga tushdi.'),
+    })
+    .catch(err => {
+      console.error('[Telegram] Polling toʻxtadi (server ishlashda davom etadi):', err instanceof Error ? err.message : err);
+    });
 }
 
 function admissionKeyboard(id: number) {
